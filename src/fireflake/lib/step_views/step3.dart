@@ -39,37 +39,53 @@ class _StepThreePageState extends State<StepThreePage> {
   }
 
   void _addHistoryField() {
-    context.read<AppCubit>().markProjectDirty('step3');
     setState(() {
       _historyControllers.add(TextEditingController());
     });
+    _syncDraft();
   }
 
   void _removeHistoryField(int index) {
     if (_historyControllers.length > 1) {
-      context.read<AppCubit>().markProjectDirty('step3');
       setState(() {
         _historyControllers[index].dispose();
         _historyControllers.removeAt(index);
       });
+      _syncDraft();
     }
   }
 
   void _addFinalHistoryField() {
-    context.read<AppCubit>().markProjectDirty('step3');
     setState(() {
       _finalHistoryControllers.add(TextEditingController());
     });
+    _syncDraft();
   }
 
   void _removeFinalHistoryField(int index) {
     if (_finalHistoryControllers.length > 1) {
-      context.read<AppCubit>().markProjectDirty('step3');
       setState(() {
         _finalHistoryControllers[index].dispose();
         _finalHistoryControllers.removeAt(index);
       });
+      _syncDraft();
     }
+  }
+
+  void _syncDraft() {
+    final cubit = context.read<AppCubit>();
+    cubit.updateProtagonist(Protagonist(
+      storyElements:
+          _historyControllers.map((controller) => controller.text).toList(),
+      motivations: _motivationsController.text,
+      goal: _objectiveController.text,
+      conflict: _conflictController.text,
+      epiphany: _epiphanyController.text,
+      finalStoryElements: _finalHistoryControllers
+          .map((controller) => controller.text)
+          .toList(),
+    ));
+    cubit.markProjectDirty('step3');
   }
 
   @override
@@ -153,9 +169,7 @@ class _StepThreePageState extends State<StepThreePage> {
                         Expanded(
                           child: TextFormField(
                             controller: controller,
-                            onChanged: (_) => context
-                                .read<AppCubit>()
-                                .markProjectDirty('step3'),
+                            onChanged: (_) => _syncDraft(),
                             decoration: InputDecoration(
                               labelText: 'Story element ${index + 1}',
                               border: const OutlineInputBorder(),
@@ -184,8 +198,7 @@ class _StepThreePageState extends State<StepThreePage> {
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _motivationsController,
-                  onChanged: (_) =>
-                      context.read<AppCubit>().markProjectDirty('step3'),
+                  onChanged: (_) => _syncDraft(),
                   decoration: const InputDecoration(
                     labelText: 'Motivations',
                     border: OutlineInputBorder(),
@@ -201,8 +214,7 @@ class _StepThreePageState extends State<StepThreePage> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _objectiveController,
-                  onChanged: (_) =>
-                      context.read<AppCubit>().markProjectDirty('step3'),
+                  onChanged: (_) => _syncDraft(),
                   decoration: const InputDecoration(
                     labelText: 'Goal',
                     border: OutlineInputBorder(),
@@ -218,8 +230,7 @@ class _StepThreePageState extends State<StepThreePage> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _conflictController,
-                  onChanged: (_) =>
-                      context.read<AppCubit>().markProjectDirty('step3'),
+                  onChanged: (_) => _syncDraft(),
                   decoration: const InputDecoration(
                     labelText: 'Conflict',
                     border: OutlineInputBorder(),
@@ -235,8 +246,7 @@ class _StepThreePageState extends State<StepThreePage> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _epiphanyController,
-                  onChanged: (_) =>
-                      context.read<AppCubit>().markProjectDirty('step3'),
+                  onChanged: (_) => _syncDraft(),
                   decoration: const InputDecoration(
                     labelText: 'Epiphany',
                     border: OutlineInputBorder(),
@@ -265,9 +275,7 @@ class _StepThreePageState extends State<StepThreePage> {
                         Expanded(
                           child: TextFormField(
                             controller: controller,
-                            onChanged: (_) => context
-                                .read<AppCubit>()
-                                .markProjectDirty('step3'),
+                            onChanged: (_) => _syncDraft(),
                             decoration: InputDecoration(
                               labelText: 'Final story element ${index + 1}',
                               border: const OutlineInputBorder(),

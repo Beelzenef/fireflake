@@ -67,6 +67,17 @@ class _StepFourPageState extends State<StepFourPage> {
     );
   }
 
+  void _syncDraft() {
+    final cubit = context.read<AppCubit>();
+    cubit.updateExpandedParagraphs(
+      expandedAct1: _controllers['act1']!.text,
+      expandedAct2: _controllers['act2']!.text,
+      expandedAct3: _controllers['act3']!.text,
+      expandedFinale: _controllers['finale']!.text,
+    );
+    cubit.markProjectDirty('step4');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -171,8 +182,7 @@ class _StepFourPageState extends State<StepFourPage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _controllers[key],
-              onChanged: (_) =>
-                  context.read<AppCubit>().markProjectDirty('step4'),
+              onChanged: (_) => _syncDraft(),
               maxLines: ResponsiveHelper.isMobile(context) ? 4 : 6,
               decoration: InputDecoration(
                 labelText: 'Full paragraph for $title',

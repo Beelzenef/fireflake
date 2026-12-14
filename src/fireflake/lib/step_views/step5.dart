@@ -69,13 +69,26 @@ class _StepFivePageState extends State<StepFivePage> {
 
   void _removeCharacterField(int index) {
     if (_characterControllers.length > 1) {
-      context.read<AppCubit>().markProjectDirty('step5');
       setState(() {
         _characterControllers[index]['name']?.dispose();
         _characterControllers[index]['description']?.dispose();
         _characterControllers.removeAt(index);
       });
+      _syncDraft();
     }
+  }
+
+  void _syncDraft() {
+    final cubit = context.read<AppCubit>();
+    cubit.setCharacters(
+      _characterControllers
+          .map((controllers) => Character(
+                name: controllers['name']!.text,
+                storygoal: controllers['description']!.text,
+              ))
+          .toList(),
+    );
+    cubit.markProjectDirty('step5');
   }
 
   Future<void> _save() async {
@@ -158,9 +171,7 @@ class _StepFivePageState extends State<StepFivePage> {
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: controllers['name'],
-                              onChanged: (_) => context
-                                  .read<AppCubit>()
-                                  .markProjectDirty('step5'),
+                              onChanged: (_) => _syncDraft(),
                               decoration: const InputDecoration(
                                 labelText: 'Character name',
                                 hintText: 'E.g. Aragorn',
@@ -175,9 +186,7 @@ class _StepFivePageState extends State<StepFivePage> {
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: controllers['description'],
-                              onChanged: (_) => context
-                                  .read<AppCubit>()
-                                  .markProjectDirty('step5'),
+                              onChanged: (_) => _syncDraft(),
                               maxLines: 4,
                               decoration: const InputDecoration(
                                 labelText: 'Character description',
@@ -200,8 +209,8 @@ class _StepFivePageState extends State<StepFivePage> {
                 if (_characterControllers.length < _maxCharacters)
                   OutlinedButton.icon(
                     onPressed: () {
-                      context.read<AppCubit>().markProjectDirty('step5');
                       _addCharacterField();
+                      _syncDraft();
                     },
                     icon: const Icon(Icons.add),
                     label: const Text('Add character'),

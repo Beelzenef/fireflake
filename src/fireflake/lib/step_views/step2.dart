@@ -96,8 +96,12 @@ class _StepTwoPageState extends State<StepTwoPage> {
                   title: 'Overall summary',
                   child: TextFormField(
                     controller: _summaryController,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step2'),
+                    onChanged: (_) {
+                      final cubit = context.read<AppCubit>();
+                      cubit.updateProjectSummary(
+                          summary: _summaryController.text);
+                      cubit.markProjectDirty('step2');
+                    },
                     maxLines: 4,
                     decoration: const InputDecoration(
                       labelText: 'Overall project summary',
@@ -115,8 +119,11 @@ class _StepTwoPageState extends State<StepTwoPage> {
                   title: 'Act I',
                   child: TextFormField(
                     controller: _act1Controller,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step2'),
+                    onChanged: (_) {
+                      final cubit = context.read<AppCubit>();
+                      cubit.updateProjectSummary(act1: _act1Controller.text);
+                      cubit.markProjectDirty('step2');
+                    },
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Setup / Act I',
@@ -134,8 +141,11 @@ class _StepTwoPageState extends State<StepTwoPage> {
                   title: 'Act II',
                   child: TextFormField(
                     controller: _act2Controller,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step2'),
+                    onChanged: (_) {
+                      final cubit = context.read<AppCubit>();
+                      cubit.updateProjectSummary(act2: _act2Controller.text);
+                      cubit.markProjectDirty('step2');
+                    },
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Confrontation / Act II',
@@ -153,8 +163,11 @@ class _StepTwoPageState extends State<StepTwoPage> {
                   title: 'Act III',
                   child: TextFormField(
                     controller: _act3Controller,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step2'),
+                    onChanged: (_) {
+                      final cubit = context.read<AppCubit>();
+                      cubit.updateProjectSummary(act3: _act3Controller.text);
+                      cubit.markProjectDirty('step2');
+                    },
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Climax / Act III',
@@ -172,8 +185,12 @@ class _StepTwoPageState extends State<StepTwoPage> {
                   title: 'Finale',
                   child: TextFormField(
                     controller: _finaleController,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step2'),
+                    onChanged: (_) {
+                      final cubit = context.read<AppCubit>();
+                      cubit.updateProjectSummary(
+                          finale: _finaleController.text);
+                      cubit.markProjectDirty('step2');
+                    },
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Resolution / Finale',

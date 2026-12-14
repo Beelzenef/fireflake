@@ -62,12 +62,20 @@ class _StepEightPageState extends State<StepEightPage> {
 
   void _removeSceneField(int index) {
     if (_sceneControllers.length > 1) {
-      context.read<AppCubit>().markProjectDirty('step8');
       setState(() {
         _sceneControllers[index].dispose();
         _sceneControllers.removeAt(index);
       });
+      _syncDraft();
     }
+  }
+
+  void _syncDraft() {
+    final cubit = context.read<AppCubit>();
+    cubit.updatePendingScenes(
+      _sceneControllers.map((controller) => controller.text.trim()).toList(),
+    );
+    cubit.markProjectDirty('step8');
   }
 
   Future<void> _save() async {
@@ -101,7 +109,19 @@ class _StepEightPageState extends State<StepEightPage> {
               );
         },
         listener: (context, state) {
-          _replaceSceneFields(state.selectedProject?.pendingScenes ?? const []);
+          final pendingScenes =
+              state.selectedProject?.pendingScenes ?? const <String>[];
+          final normalizedPendingScenes = pendingScenes
+              .map((scene) => scene.trim())
+              .where((scene) => scene.isNotEmpty)
+              .toList();
+          final currentScenes = _sceneControllers
+              .map((controller) => controller.text.trim())
+              .where((scene) => scene.isNotEmpty)
+              .toList();
+          if (!listEquals(currentScenes, normalizedPendingScenes)) {
+            _replaceSceneFields(normalizedPendingScenes);
+          }
         },
         builder: (context, state) {
           final project = state.selectedProject;
@@ -165,9 +185,7 @@ class _StepEightPageState extends State<StepEightPage> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: controller,
-                                    onChanged: (_) => context
-                                        .read<AppCubit>()
-                                        .markProjectDirty('step8'),
+                                    onChanged: (_) => _syncDraft(),
                                     decoration: InputDecoration(
                                       labelText: 'Scene ${index + 1}',
                                       hintText: 'Briefly describe the scene...',
@@ -197,8 +215,8 @@ class _StepEightPageState extends State<StepEightPage> {
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () {
-                        context.read<AppCubit>().markProjectDirty('step8');
                         _addSceneField();
+                        _syncDraft();
                       },
                       icon: const Icon(Icons.add),
                       label: const Text('Add scene'),

@@ -48,6 +48,12 @@ class _StepSixPageState extends State<StepSixPage> {
     );
   }
 
+  void _syncDraft() {
+    final cubit = context.read<AppCubit>();
+    cubit.updateExtendedArgument(_argumentController.text);
+    cubit.markProjectDirty('step6');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,9 +111,7 @@ class _StepSixPageState extends State<StepSixPage> {
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: _argumentController,
-                              onChanged: (_) => context
-                                  .read<AppCubit>()
-                                  .markProjectDirty('step6'),
+                              onChanged: (_) => _syncDraft(),
                               maxLines: 15,
                               decoration: const InputDecoration(
                                 labelText: 'Full expanded argument',

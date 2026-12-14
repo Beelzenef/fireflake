@@ -17,6 +17,7 @@ class StepNinePage extends StatefulWidget {
 class _StepNinePageState extends State<StepNinePage>
     with TickerProviderStateMixin {
   bool _isPanelOpen = false;
+  bool _isNewScene = false;
   Scene? _editingScene;
   int? _editingIndex;
   late AnimationController _animationController;
@@ -288,6 +289,7 @@ class _StepNinePageState extends State<StepNinePage>
   }
 
   void _editScene(Scene scene, int index) {
+    _isNewScene = false;
     _editingScene = scene;
     _editingIndex = index;
     _idController.text = scene.id;
@@ -350,6 +352,7 @@ class _StepNinePageState extends State<StepNinePage>
 
   void _addNewScene() {
     final scenesLength = context.read<AppCubit>().state.scenes.length;
+    _isNewScene = true;
     _editingScene = null;
     _editingIndex = null;
     _idController.text = 'Scene ${scenesLength + 1}';
@@ -365,16 +368,44 @@ class _StepNinePageState extends State<StepNinePage>
     _animationController.forward();
   }
 
-  void _closeSidePanel() {
-    context.read<AppCubit>().discardProjectDraft('step9');
+  void _closeSidePanel({bool discardDraft = true}) {
+    final cubit = context.read<AppCubit>();
+    if (discardDraft && cubit.state.dirtySections.contains('step9')) {
+      final editingIndex = _editingIndex;
+      if (editingIndex != null) {
+        if (_isNewScene) {
+          cubit.removeSceneAt(editingIndex);
+        } else if (_editingScene != null) {
+          cubit.updateScene(editingIndex, _editingScene!);
+        }
+      }
+      cubit.discardProjectDraft('step9');
+    }
     _animationController.reverse().then((_) {
       if (!mounted) return;
       setState(() {
         _isPanelOpen = false;
         _editingScene = null;
         _editingIndex = null;
+        _isNewScene = false;
       });
     });
+  }
+
+  void _syncSceneDraft() {
+    final cubit = context.read<AppCubit>();
+    final draft = Scene(
+      id: _idController.text,
+      chapter: _chapterController.text,
+      summary: _summaryController.text,
+    );
+    if (_editingIndex != null) {
+      cubit.updateScene(_editingIndex!, draft);
+    } else if (_isNewScene) {
+      _editingIndex = cubit.state.scenes.length;
+      cubit.addScene(draft);
+    }
+    cubit.markProjectDirty('step9');
   }
 
   Future<void> _saveScene() async {
@@ -386,6 +417,7 @@ class _StepNinePageState extends State<StepNinePage>
       );
       final cubit = context.read<AppCubit>();
       final editingIndex = _editingIndex;
+      final isNewScene = _isNewScene;
       final saved = await saveProjectWithFeedback(
         context,
         dirtySection: 'step9',
@@ -394,14 +426,12 @@ class _StepNinePageState extends State<StepNinePage>
             cubit.updateScene(editingIndex, newScene);
           } else {
             _editingIndex = cubit.state.scenes.length;
-            _editingScene = newScene;
             cubit.addScene(newScene);
           }
         },
-        successMessage:
-            editingIndex != null ? 'Scene updated' : 'New scene added',
+        successMessage: isNewScene ? 'New scene added' : 'Scene updated',
       );
-      if (saved && mounted) _closeSidePanel();
+      if (saved && mounted) _closeSidePanel(discardDraft: false);
     }
   }
 
@@ -444,8 +474,7 @@ class _StepNinePageState extends State<StepNinePage>
                 children: [
                   TextFormField(
                     controller: _idController,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step9'),
+                    onChanged: (_) => _syncSceneDraft(),
                     decoration: const InputDecoration(
                       labelText: 'Scene name',
                       border: OutlineInputBorder(),
@@ -460,8 +489,7 @@ class _StepNinePageState extends State<StepNinePage>
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _chapterController,
-                    onChanged: (_) =>
-                        context.read<AppCubit>().markProjectDirty('step9'),
+                    onChanged: (_) => _syncSceneDraft(),
                     decoration: const InputDecoration(
                       labelText: 'Chapter',
                       border: OutlineInputBorder(),
@@ -477,8 +505,7 @@ class _StepNinePageState extends State<StepNinePage>
                   Expanded(
                     child: TextFormField(
                       controller: _summaryController,
-                      onChanged: (_) =>
-                          context.read<AppCubit>().markProjectDirty('step9'),
+                      onChanged: (_) => _syncSceneDraft(),
                       decoration: const InputDecoration(
                         labelText: 'Scene summary',
                         border: OutlineInputBorder(),

@@ -48,6 +48,17 @@ class _ProjectInfoPageState extends State<ProjectInfoPage> {
     _titleController.clear();
     _subtitleController.clear();
     _wordCountController.clear();
+    _syncDraft();
+  }
+
+  void _syncDraft() {
+    final cubit = context.read<AppCubit>();
+    cubit.updateProjectInfoDraft(
+      title: _titleController.text,
+      subtitle: _subtitleController.text,
+      expectedWordCountText: _wordCountController.text,
+    );
+    cubit.markProjectDirty('info');
   }
 
   @override
@@ -122,9 +133,7 @@ class _ProjectInfoPageState extends State<ProjectInfoPage> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _titleController,
-                                  onChanged: (_) => context
-                                      .read<AppCubit>()
-                                      .markProjectDirty('info'),
+                                  onChanged: (_) => _syncDraft(),
                                   decoration: const InputDecoration(
                                     labelText: 'Title',
                                     hintText: 'E.g. The Shadow Kingdom',
@@ -184,9 +193,7 @@ class _ProjectInfoPageState extends State<ProjectInfoPage> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _subtitleController,
-                                  onChanged: (_) => context
-                                      .read<AppCubit>()
-                                      .markProjectDirty('info'),
+                                  onChanged: (_) => _syncDraft(),
                                   decoration: const InputDecoration(
                                     labelText: 'Subtitle',
                                     hintText: 'E.g. An epic fantasy adventure',
@@ -237,9 +244,7 @@ class _ProjectInfoPageState extends State<ProjectInfoPage> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _wordCountController,
-                                  onChanged: (_) => context
-                                      .read<AppCubit>()
-                                      .markProjectDirty('info'),
+                                  onChanged: (_) => _syncDraft(),
                                   decoration: const InputDecoration(
                                     labelText: 'Word count',
                                     hintText: 'E.g. 80000',

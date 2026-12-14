@@ -92,9 +92,12 @@ class _StepOnePageState extends State<StepOnePage> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _summaryController,
-                          onChanged: (_) => context
-                              .read<AppCubit>()
-                              .markProjectDirty('step1'),
+                          onChanged: (_) {
+                            final cubit = context.read<AppCubit>();
+                            cubit.updateProjectSummary(
+                                summary: _summaryController.text);
+                            cubit.markProjectDirty('step1');
+                          },
                           maxLines: 3,
                           decoration: const InputDecoration(
                             labelText: 'Your story in one sentence',

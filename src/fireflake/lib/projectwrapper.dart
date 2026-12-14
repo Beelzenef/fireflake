@@ -11,6 +11,8 @@ import 'step_views/step7.dart';
 import 'step_views/step8.dart';
 import 'step_views/step9.dart';
 import 'state/app_cubit.dart';
+import 'state/author_cubit.dart';
+import 'utils/markdown_file_export.dart';
 
 class ProjectWrapper extends StatefulWidget {
   const ProjectWrapper({super.key});
@@ -52,6 +54,13 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
             appBar: AppBar(
               title: Text(state.selectedProject?.title ?? 'Project'),
               actions: [
+                IconButton(
+                  onPressed: state.selectedProject == null
+                      ? null
+                      : () => _exportProject(context),
+                  tooltip: 'Export Markdown',
+                  icon: const Icon(Icons.file_download_outlined),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Center(child: _saveStatus(state.saveStatus)),
@@ -80,6 +89,47 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
         ),
       ),
     );
+  }
+
+  Future<void> _exportProject(BuildContext context) async {
+    final cubit = context.read<AppCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final author = context.read<AuthorCubit>().state;
+    try {
+      if (cubit.state.dirtySections.isNotEmpty) {
+        await cubit.saveCurrentProjectToDisk(clearAllDirtySections: true);
+        if (cubit.state.dirtySections.isNotEmpty) {
+          throw StateError(
+              'The project changed while saving. Export it again after saving.');
+        }
+      }
+
+      final project = cubit.state.selectedProject;
+      if (project == null) {
+        throw StateError('Select a project before exporting.');
+      }
+      final result = await exportProjectAsMarkdown(
+        project,
+        author,
+      );
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            result == MarkdownExportResult.cancelled
+                ? 'Markdown export cancelled.'
+                : 'Markdown file exported.',
+          ),
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Error exporting project: $error\n$stackTrace');
+      if (context.mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not export project: $error')),
+        );
+      }
+    }
   }
 
   Widget _saveStatus(ProjectSaveStatus status) {

@@ -65,6 +65,7 @@ class AppCubit extends Cubit<AppState> {
   Future<void> _pendingSave = Future<void>.value();
   final Map<String, int> _dirtySectionRevisions = {};
   int _saveOperation = 0;
+  String? _wordCountDraft;
 
   Future<void> loadProjectsFromDisk() async {
     await _pendingSave;
@@ -97,6 +98,7 @@ class AppCubit extends Cubit<AppState> {
       saveStatus: ProjectSaveStatus.saved,
     ));
     _dirtySectionRevisions.clear();
+    _wordCountDraft = null;
     _saveOperation++;
   }
 
@@ -206,6 +208,29 @@ class AppCubit extends Cubit<AppState> {
       expectedWordCount: expectedWordCount,
       scenes: state.scenes,
       characters: state.characters,
+    );
+    _wordCountDraft = null;
+    emit(state.copyWith(
+      selectedProject: updated,
+      projects: state.projects
+          .map((project) => project.id == selected.id ? updated : project)
+          .toList(),
+    ));
+  }
+
+  void updateProjectInfoDraft({
+    required String title,
+    required String subtitle,
+    required String expectedWordCountText,
+  }) {
+    final selected = state.selectedProject;
+    if (selected == null) return;
+    _wordCountDraft = expectedWordCountText;
+    final updated = selected.copyWith(
+      title: title,
+      subtitle: subtitle,
+      expectedWordCount:
+          int.tryParse(expectedWordCountText) ?? selected.expectedWordCount,
     );
     emit(state.copyWith(
       selectedProject: updated,
@@ -456,17 +481,39 @@ class AppCubit extends Cubit<AppState> {
     emit(state.copyWith(characters: updated));
   }
 
-  Future<void> saveCurrentProjectToDisk({String? dirtySection}) async {
+  Future<void> saveCurrentProjectToDisk({
+    String? dirtySection,
+    bool clearAllDirtySections = false,
+  }) async {
     final project = state.selectedProject;
     if (project == null) {
       throw StateError('Select a project before saving.');
     }
+    if (clearAllDirtySections && state.dirtySections.contains('info')) {
+      final title = project.title.trim();
+      if (title.length < 3) {
+        throw StateError('Title must be at least 3 characters.');
+      }
+      final titleError =
+          projectTitleValidationError(title, excludingProjectId: project.id);
+      if (titleError != null) throw StateError(titleError);
+      if (project.subtitle.isNotEmpty && project.subtitle.trim().length < 10) {
+        throw StateError(
+            'Subtitle must have at least 10 characters or be empty.');
+      }
+      final wordCount =
+          int.tryParse(_wordCountDraft ?? project.expectedWordCount.toString());
+      if (wordCount == null || wordCount < 1000 || wordCount > 1000000) {
+        throw StateError('Word count must be between 1,000 and 1,000,000.');
+      }
+    }
     final operation = ++_saveOperation;
+    final sectionRevisions = Map<String, int>.from(_dirtySectionRevisions);
     final sectionRevision =
         dirtySection == null ? null : _dirtySectionRevisions[dirtySection] ?? 0;
     final merged = project.copyWith(
-      title: project.title,
-      subtitle: project.subtitle,
+      title: project.title.trim(),
+      subtitle: project.subtitle.trim(),
       expectedWordCount: project.expectedWordCount,
       summary: project.summary,
       act1: project.act1,
@@ -496,7 +543,24 @@ class AppCubit extends Cubit<AppState> {
     try {
       await previousSave;
       await ProjectStorage.saveProject(merged);
-      if (dirtySection != null &&
+      if (clearAllDirtySections) {
+        final dirtySections = Set<String>.from(state.dirtySections);
+        for (final section in dirtySections.toList()) {
+          if (_dirtySectionRevisions[section] == sectionRevisions[section]) {
+            dirtySections.remove(section);
+          }
+        }
+        if (operation == _saveOperation) {
+          emit(state.copyWith(
+            dirtySections: dirtySections,
+            saveStatus: dirtySections.isEmpty
+                ? ProjectSaveStatus.saved
+                : ProjectSaveStatus.unsaved,
+          ));
+        } else if (dirtySections.length != state.dirtySections.length) {
+          emit(state.copyWith(dirtySections: dirtySections));
+        }
+      } else if (dirtySection != null &&
           _dirtySectionRevisions[dirtySection] == sectionRevision) {
         final dirtySections = Set<String>.from(state.dirtySections)
           ..remove(dirtySection);
