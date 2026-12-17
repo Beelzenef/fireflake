@@ -58,6 +58,8 @@ void main() {
       await tester.ensureVisible(fields.at(index));
       await tester.enterText(fields.at(index), values[index]);
     }
+    expect(cubit.state.selectedProject!.protagonist.goal, 'Goal');
+    expect(cubit.state.dirtySections, contains('step3'));
     await tester.runAsync(() => tester
         .widget<SaveProjectButton>(find.byType(SaveProjectButton))
         .onPressed()

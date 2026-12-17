@@ -55,7 +55,10 @@ Project savedProject() => Project.fromJson(Project(
 
 class FailingSaveCubit extends AppCubit {
   @override
-  Future<void> saveCurrentProjectToDisk({String? dirtySection}) async {
+  Future<void> saveCurrentProjectToDisk({
+    String? dirtySection,
+    bool clearAllDirtySections = false,
+  }) async {
     throw const FileSystemException('Disk write failed');
   }
 }

@@ -238,6 +238,44 @@ void main() {
     expect(cubit.state.saveStatus, ProjectSaveStatus.saved);
   });
 
+  test('saving all drafts persists current step values and clears dirty state',
+      () async {
+    cubit.updateProjectSummary(summary: 'Unsaved summary');
+    cubit.markProjectDirty('step1');
+    cubit.updateExtendedArgument('Unsaved extended argument');
+    cubit.markProjectDirty('step6');
+
+    await cubit.saveCurrentProjectToDisk(clearAllDirtySections: true);
+
+    expect(cubit.state.dirtySections, isEmpty);
+    expect(cubit.state.saveStatus, ProjectSaveStatus.saved);
+    final reopened = AppCubit();
+    addTearDown(reopened.close);
+    await reopened.loadProjectsFromDisk();
+    await reopened.loadAndSelectProject(cubit.state.selectedProject!.id);
+    expect(reopened.state.selectedProject!.summary, 'Unsaved summary');
+    expect(reopened.state.selectedProject!.extendedArgument,
+        'Unsaved extended argument');
+  });
+
+  test('refuses to save all drafts when project information is invalid',
+      () async {
+    cubit.updateProjectInfoDraft(
+      title: 'Novel',
+      subtitle: '',
+      expectedWordCountText: '',
+    );
+    cubit.markProjectDirty('info');
+
+    await expectLater(
+      cubit.saveCurrentProjectToDisk(clearAllDirtySections: true),
+      throwsStateError,
+    );
+
+    expect(cubit.state.dirtySections, {'info'});
+    expect(cubit.state.saveStatus, ProjectSaveStatus.unsaved);
+  });
+
   test('deleting waits for pending writes and clears the selected project',
       () async {
     cubit.updateProjectSummary(summary: 'Summary');
