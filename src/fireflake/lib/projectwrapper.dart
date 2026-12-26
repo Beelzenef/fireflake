@@ -157,8 +157,10 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 18, color: color),
-          const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: color, fontSize: 13)),
+          if (MediaQuery.sizeOf(context).width >= 600) ...[
+            const SizedBox(width: 6),
+            Text(label, style: TextStyle(color: color, fontSize: 13)),
+          ],
         ],
       ),
     );

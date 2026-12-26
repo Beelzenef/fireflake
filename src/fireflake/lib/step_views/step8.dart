@@ -204,7 +204,7 @@ class _StepEightPageState extends State<StepEightPage> {
                                     icon: const Icon(Icons.delete_outline,
                                         color: Colors.red, size: 20),
                                     onPressed: () => _removeSceneField(index),
-                                    tooltip: 'Delete',
+                                    tooltip: 'Delete scene',
                                   ),
                               ],
                             ),

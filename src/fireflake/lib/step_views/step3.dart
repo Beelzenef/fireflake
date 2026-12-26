@@ -184,6 +184,7 @@ class _StepThreePageState extends State<StepThreePage> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.delete),
+                          tooltip: 'Delete story element',
                           onPressed: () => _removeHistoryField(index),
                         ),
                       ],
@@ -290,6 +291,7 @@ class _StepThreePageState extends State<StepThreePage> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.delete),
+                          tooltip: 'Delete final story element',
                           onPressed: () => _removeFinalHistoryField(index),
                         ),
                       ],

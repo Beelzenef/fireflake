@@ -15,154 +15,194 @@ class ProjectsPage extends StatefulWidget {
 }
 
 class _ProjectsPageState extends State<ProjectsPage> {
-  int? _selectedProjectIndex;
+  String? _selectedProjectId;
+  bool _loading = true;
+  bool _opening = false;
+  String? _loadError;
 
   @override
   void initState() {
     super.initState();
-    context.read<AppCubit>().loadProjectsFromDisk();
+    _refreshProjects();
+  }
+
+  Future<void> _refreshProjects() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final cubit = context.read<AppCubit>();
+      await cubit.loadProjectsFromDisk();
+      if (mounted &&
+          !cubit.state.projects
+              .any((project) => project.id == _selectedProjectId)) {
+        setState(() => _selectedProjectId = null);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Error loading projects: $error\n$stackTrace');
+      if (mounted) setState(() => _loadError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: ResponsiveHelper.getContentPadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-              padding:
-                  EdgeInsets.all(ResponsiveHelper.isMobile(context) ? 16 : 20),
-              width: ResponsiveHelper.isMobile(context) ? 200 : 220,
-              height: ResponsiveHelper.isMobile(context) ? 320 : 360,
-              color: Colors.grey.shade800,
-              child: BlocBuilder<AppCubit, AppState>(
-                builder: (context, state) {
-                  final projects = state.projects;
-                  return Column(
-                    children: [
-                      if (state.projectLoadIssues.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            '${state.projectLoadIssues.length} project file(s) could not be loaded. '
-                            'The original files were left untouched.\n'
-                            '${state.projectLoadIssues.first.filename}: '
-                            '${state.projectLoadIssues.first.message}',
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.amber,
-                              fontSize: 12,
+    return SingleChildScrollView(
+      child: Padding(
+        padding: ResponsiveHelper.getContentPadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+                padding: EdgeInsets.all(
+                    ResponsiveHelper.isMobile(context) ? 16 : 20),
+                width: ResponsiveHelper.isMobile(context) ? 200 : 220,
+                height: ResponsiveHelper.isMobile(context) ? 320 : 360,
+                color: Colors.grey.shade800,
+                child: BlocBuilder<AppCubit, AppState>(
+                  builder: (context, state) {
+                    final projects = state.projects;
+                    return Column(
+                      children: [
+                        if (state.projectLoadIssues.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              '${state.projectLoadIssues.length} project file(s) could not be loaded. '
+                              'The original files were left untouched.\n'
+                              '${state.projectLoadIssues.first.filename}: '
+                              '${state.projectLoadIssues.first.message}',
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.amber,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
+                        Expanded(
+                          child: _loading
+                              ? const Center(child: CircularProgressIndicator())
+                              : _loadError != null
+                                  ? Center(
+                                      child: Text(
+                                        'Could not load projects: $_loadError\nUse Refresh to retry.',
+                                        style: const TextStyle(
+                                            color: Colors.white),
+                                      ),
+                                    )
+                                  : projects.isEmpty
+                                      ? const Center(
+                                          child: Text(
+                                            'No projects yet.\nTap "New" to create one.',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                                color: Colors.white70),
+                                          ),
+                                        )
+                                      : buildProjectList(projects),
                         ),
-                      Expanded(
-                        child: projects.isEmpty
-                            ? const Center(
-                                child: Text(
-                                  'No projects yet.\nTap "New" to create one.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.white70),
-                                ),
-                              )
-                            : buildProjectList(projects),
-                      ),
-                    ],
-                  );
-                },
-              )),
-          Container(
-            margin: const EdgeInsets.all(8),
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextButton(
-                      style: mainButtonStyle(),
-                      onPressed: () async {
-                        await context.read<AppCubit>().loadProjectsFromDisk();
-                      },
-                      child: const Text('Refresh')),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextButton(
-                      style: mainButtonStyle(),
-                      onPressed: () {
-                        _createNewProject(context);
-                      },
-                      child: const Text('New')),
-                ),
-                BlocBuilder<AppCubit, AppState>(
-                  builder: (context, state) {
-                    final hasSelection = _selectedProjectIndex != null &&
-                        _selectedProjectIndex! < state.projects.length;
-                    return Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: TextButton(
-                        style: mainButtonStyle(),
-                        onPressed: hasSelection
-                            ? () =>
-                                _openSelectedProject(context, state.projects)
-                            : null,
-                        child: const Text('Open'),
-                      ),
+                      ],
                     );
                   },
-                ),
-                BlocBuilder<AppCubit, AppState>(
-                  builder: (context, state) {
-                    final hasSelection = _selectedProjectIndex != null &&
-                        _selectedProjectIndex! < state.projects.length;
-                    return Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: TextButton(
+                )),
+            Container(
+              margin: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: TextButton(
                         style: mainButtonStyle(),
-                        onPressed: hasSelection
-                            ? () =>
-                                _deleteSelectedProject(context, state.projects)
-                            : null,
-                        child: const Text('Delete'),
-                      ),
-                    );
-                  },
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextButton(
-                    style: mainButtonStyle(),
-                    onPressed: () async {
-                      await saveProjectWithFeedback(
-                        context,
-                        successMessage: 'Project saved to disk',
+                        onPressed: _loading ? null : _refreshProjects,
+                        child: const Text('Refresh')),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: TextButton(
+                        style: mainButtonStyle(),
+                        onPressed: () {
+                          _createNewProject(context);
+                        },
+                        child: const Text('New')),
+                  ),
+                  BlocBuilder<AppCubit, AppState>(
+                    builder: (context, state) {
+                      final hasSelection = state.projects
+                          .any((project) => project.id == _selectedProjectId);
+                      return Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: TextButton(
+                          style: mainButtonStyle(),
+                          onPressed: hasSelection &&
+                                  !_loading &&
+                                  !_opening &&
+                                  _loadError == null
+                              ? () =>
+                                  _openSelectedProject(context, state.projects)
+                              : null,
+                          child: Text(_opening ? 'Opening...' : 'Open'),
+                        ),
                       );
                     },
-                    child: const Text('Save'),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: TextButton(
-                style: mainButtonStyle(),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => AuthorInfoPage(),
+                  BlocBuilder<AppCubit, AppState>(
+                    builder: (context, state) {
+                      final hasSelection = state.projects
+                          .any((project) => project.id == _selectedProjectId);
+                      return Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: TextButton(
+                          style: mainButtonStyle(),
+                          onPressed: hasSelection &&
+                                  !_loading &&
+                                  !_opening &&
+                                  _loadError == null
+                              ? () => _deleteSelectedProject(
+                                  context, state.projects)
+                              : null,
+                          child: const Text('Delete'),
+                        ),
+                      );
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: TextButton(
+                      style: mainButtonStyle(),
+                      onPressed: () async {
+                        await saveProjectWithFeedback(
+                          context,
+                          successMessage: 'Project saved to disk',
+                        );
+                      },
+                      child: const Text('Save'),
                     ),
-                  );
-                },
-                child: const Text('Author info')),
-          ),
-        ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: TextButton(
+                  style: mainButtonStyle(),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => AuthorInfoPage(),
+                      ),
+                    );
+                  },
+                  child: const Text('Author info')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -179,44 +219,52 @@ class _ProjectsPageState extends State<ProjectsPage> {
       shrinkWrap: true,
       itemCount: projects.length,
       itemBuilder: (context, index) {
-        final isSelected = _selectedProjectIndex == index;
-        return GestureDetector(
-          onTap: () {
-            setState(() {
-              _selectedProjectIndex = index;
-            });
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: isSelected ? Colors.blue.shade700 : Colors.transparent,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: isSelected ? Colors.blue.shade400 : Colors.transparent,
-                width: 2,
+        final project = projects[index];
+        final isSelected = _selectedProjectId == project.id;
+        return Semantics(
+            selected: isSelected,
+            button: true,
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  _selectedProjectId = project.id;
+                });
+              },
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.blue.shade700 : Colors.transparent,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color:
+                        isSelected ? Colors.blue.shade400 : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: Text(
+                  project.title,
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : Colors.white70,
+                    fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
               ),
-            ),
-            child: Text(
-              projects[index].title,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-          ),
-        );
+            ));
       },
     );
   }
 
   Future<void> _openSelectedProject(
       BuildContext context, List<Project> projects) async {
-    if (_selectedProjectIndex == null) return;
-    final project = projects[_selectedProjectIndex!];
+    final project =
+        projects.where((item) => item.id == _selectedProjectId).firstOrNull;
+    if (project == null) return;
     final cubit = context.read<AppCubit>();
     final navigator = Navigator.of(context);
 
+    setState(() => _opening = true);
     try {
       await cubit.loadAndSelectProject(project.id);
     } catch (error, stackTrace) {
@@ -227,6 +275,8 @@ class _ProjectsPageState extends State<ProjectsPage> {
         );
       }
       return;
+    } finally {
+      if (mounted) setState(() => _opening = false);
     }
     if (!mounted) return;
     navigator.push(
@@ -238,8 +288,9 @@ class _ProjectsPageState extends State<ProjectsPage> {
 
   Future<void> _deleteSelectedProject(
       BuildContext context, List<Project> projects) async {
-    if (_selectedProjectIndex == null) return;
-    final project = projects[_selectedProjectIndex!];
+    final project =
+        projects.where((item) => item.id == _selectedProjectId).firstOrNull;
+    if (project == null) return;
     final projectTitle = project.title;
     final cubit = context.read<AppCubit>();
     final messenger = ScaffoldMessenger.of(context);
@@ -271,11 +322,21 @@ class _ProjectsPageState extends State<ProjectsPage> {
     if (result != true) return;
     if (!mounted) return;
 
-    await cubit.deleteProject(project.id);
+    try {
+      await cubit.deleteProject(project.id);
+    } catch (error, stackTrace) {
+      debugPrint('Error deleting project: $error\n$stackTrace');
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not delete project: $error')),
+        );
+      }
+      return;
+    }
     if (!mounted) return;
 
     setState(() {
-      _selectedProjectIndex = null;
+      if (_selectedProjectId == project.id) _selectedProjectId = null;
     });
     messenger.showSnackBar(
       SnackBar(content: Text('Project "$projectTitle" deleted')),
@@ -341,7 +402,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
     );
 
     if (result != true) return;
-    if (!mounted) return;
+    if (!context.mounted) return;
     final title = titleController.text.trim();
     final expected = int.parse(wordsController.text.trim());
     try {

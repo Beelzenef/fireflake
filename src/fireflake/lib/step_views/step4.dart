@@ -131,25 +131,25 @@ class _StepFourPageState extends State<StepFourPage> {
                     if (project.act1.isNotEmpty ||
                         project.expandedAct1.isNotEmpty) ...[
                       _buildExpandedSection(
-                          context, 'Acto I - Expandido', 'act1'),
+                          context, 'Act I - Expanded', 'act1'),
                       const SizedBox(height: 16),
                     ],
                     if (project.act2.isNotEmpty ||
                         project.expandedAct2.isNotEmpty) ...[
                       _buildExpandedSection(
-                          context, 'Acto II - Expandido', 'act2'),
+                          context, 'Act II - Expanded', 'act2'),
                       const SizedBox(height: 16),
                     ],
                     if (project.act3.isNotEmpty ||
                         project.expandedAct3.isNotEmpty) ...[
                       _buildExpandedSection(
-                          context, 'Acto III - Expandido', 'act3'),
+                          context, 'Act III - Expanded', 'act3'),
                       const SizedBox(height: 16),
                     ],
                     if (project.finale.isNotEmpty ||
                         project.expandedFinale.isNotEmpty) ...[
                       _buildExpandedSection(
-                          context, 'Final - Expandido', 'finale'),
+                          context, 'Finale - Expanded', 'finale'),
                       const SizedBox(height: 16),
                     ],
                     const SizedBox(height: 8),

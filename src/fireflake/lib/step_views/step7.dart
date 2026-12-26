@@ -146,7 +146,7 @@ class _StepSevenPageState extends State<StepSevenPage> {
                                 ],
                               ),
                               const Divider(height: 24),
-                              _buildInfoRow(context, 'Descripción / Objetivo',
+                              _buildInfoRow(context, 'Description / Goal',
                                   character.storygoal),
                             ],
                           ),

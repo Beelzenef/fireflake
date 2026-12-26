@@ -460,6 +460,7 @@ class _StepNinePageState extends State<StepNinePage>
               ),
               IconButton(
                 onPressed: _closeSidePanel,
+                tooltip: 'Close scene editor',
                 icon: const Icon(Icons.close),
               ),
             ],
