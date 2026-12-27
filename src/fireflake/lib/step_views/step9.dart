@@ -56,235 +56,235 @@ class _StepNinePageState extends State<StepNinePage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              Container(
-                padding: ResponsiveHelper.getContentPadding(context),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: Theme.of(context).dividerColor,
-                      width: 1,
-                    ),
+      body: LayoutBuilder(builder: _buildContent),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, BoxConstraints constraints) {
+    return Stack(
+      children: [
+        Column(
+          children: [
+            Container(
+              padding: ResponsiveHelper.getContentPadding(context),
+              decoration: BoxDecoration(
+                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                border: Border(
+                  bottom: BorderSide(
+                    color: Theme.of(context).dividerColor,
+                    width: 1,
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'Scene List',
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      'Scene List',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: _addNewScene,
-                      icon: const Icon(Icons.add),
-                      label: Text(ResponsiveHelper.isMobile(context)
-                          ? 'Add'
-                          : 'Add New Scene'),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    onPressed: _addNewScene,
+                    icon: const Icon(Icons.add),
+                    label: Text(ResponsiveHelper.isMobile(context)
+                        ? 'Add'
+                        : 'Add New Scene'),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width:
+                      constraints.maxWidth < 650 ? 650 : constraints.maxWidth,
+                  child: BlocBuilder<AppCubit, AppState>(
+                    builder: (context, state) {
+                      final scenes = state.scenes;
+                      if (scenes.isEmpty) {
+                        return const Center(
+                            child: Text('No scenes yet. Add the first one.'));
+                      }
+                      return SingleChildScrollView(
+                        child: DataTable(
+                          columnSpacing: 20,
+                          dataRowMinHeight: 80,
+                          dataRowMaxHeight: 80,
+                          headingRowColor: WidgetStateProperty.all(
+                            Theme.of(context)
+                                .primaryColor
+                                .withValues(alpha: 0.15),
+                          ),
+                          columns: const [
+                            DataColumn(
+                              label: Expanded(
+                                child: Text(
+                                  'Scene',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Expanded(
+                                child: Text(
+                                  'Chapter',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Expanded(
+                                child: Text(
+                                  'Summary',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Expanded(
+                                child: Text(
+                                  'Actions',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                          ],
+                          rows: scenes.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final scene = entry.value;
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 8.0),
+                                    child: Text(
+                                      scene.id,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w500),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 8.0),
+                                    child: Text(scene.chapter),
+                                  ),
+                                ),
+                                DataCell(
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 8.0),
+                                    child: Text(
+                                      scene.summary,
+                                      softWrap: true,
+                                      maxLines: 4,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 8.0),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          icon: const Icon(
+                                              Icons.keyboard_arrow_up,
+                                              size: 20),
+                                          onPressed: index > 0
+                                              ? () => _moveSceneUp(index)
+                                              : null,
+                                          tooltip: 'Move up',
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(
+                                              Icons.keyboard_arrow_down,
+                                              size: 20),
+                                          onPressed: index < scenes.length - 1
+                                              ? () => _moveSceneDown(index)
+                                              : null,
+                                          tooltip: 'Move down',
+                                        ),
+                                        IconButton(
+                                          icon:
+                                              const Icon(Icons.edit, size: 20),
+                                          onPressed: () =>
+                                              _editScene(scene, index),
+                                          tooltip: 'Edit scene',
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(Icons.delete,
+                                              size: 20),
+                                          onPressed: () => _deleteScene(index),
+                                          tooltip: 'Delete scene',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_isPanelOpen)
+          GestureDetector(
+            onTap: _closeSidePanel,
+            child: Container(
+              color: Colors.black.withValues(alpha: 0.5),
+              width: double.infinity,
+              height: double.infinity,
+            ),
+          ),
+        if (_isPanelOpen)
+          SlideTransition(
+            position: _slideAnimation,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: constraints.maxWidth < 500
+                    ? constraints.maxWidth * 0.9
+                    : ResponsiveHelper.isTablet(context)
+                        ? 450
+                        : 500,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      spreadRadius: 0,
+                      blurRadius: 10,
+                      offset: const Offset(-5, 0),
                     ),
                   ],
                 ),
+                child: _buildSidePanelContent(),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: MediaQuery.of(context).size.width,
-                    child: BlocBuilder<AppCubit, AppState>(
-                      builder: (context, state) {
-                        final scenes = state.scenes;
-                        if (scenes.isEmpty) {
-                          return const Center(
-                              child: Text('No scenes yet. Add the first one.'));
-                        }
-                        return SingleChildScrollView(
-                          child: DataTable(
-                            columnSpacing: 20,
-                            dataRowMinHeight: 80,
-                            dataRowMaxHeight: 80,
-                            headingRowColor: WidgetStateProperty.all(
-                              Theme.of(context)
-                                  .primaryColor
-                                  .withValues(alpha: 0.15),
-                            ),
-                            columns: const [
-                              DataColumn(
-                                label: Expanded(
-                                  child: Text(
-                                    'Scene',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ),
-                              DataColumn(
-                                label: Expanded(
-                                  child: Text(
-                                    'Chapter',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ),
-                              DataColumn(
-                                label: Expanded(
-                                  child: Text(
-                                    'Summary',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ),
-                              DataColumn(
-                                label: Expanded(
-                                  child: Text(
-                                    'Actions',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            rows: scenes.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final scene = entry.value;
-                              return DataRow(
-                                cells: [
-                                  DataCell(
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 8.0),
-                                      child: Text(
-                                        scene.id,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w500),
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 8.0),
-                                      child: Text(scene.chapter),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 8.0),
-                                      child: Text(
-                                        scene.summary,
-                                        softWrap: true,
-                                        maxLines: 4,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 13),
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 8.0),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            icon: const Icon(
-                                                Icons.keyboard_arrow_up,
-                                                size: 20),
-                                            onPressed: index > 0
-                                                ? () => _moveSceneUp(index)
-                                                : null,
-                                            tooltip: 'Move up',
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(
-                                                Icons.keyboard_arrow_down,
-                                                size: 20),
-                                            onPressed: index < scenes.length - 1
-                                                ? () => _moveSceneDown(index)
-                                                : null,
-                                            tooltip: 'Move down',
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(Icons.edit,
-                                                size: 20),
-                                            onPressed: () =>
-                                                _editScene(scene, index),
-                                            tooltip: 'Edit scene',
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(Icons.delete,
-                                                size: 20),
-                                            onPressed: () =>
-                                                _deleteScene(index),
-                                            tooltip: 'Delete scene',
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }).toList(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-          if (_isPanelOpen)
-            GestureDetector(
-              onTap: _closeSidePanel,
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.5),
-                width: double.infinity,
-                height: double.infinity,
-              ),
-            ),
-          if (_isPanelOpen)
-            SlideTransition(
-              position: _slideAnimation,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Container(
-                  width: ResponsiveHelper.isMobile(context)
-                      ? MediaQuery.of(context).size.width * 0.9
-                      : ResponsiveHelper.isTablet(context)
-                          ? 450
-                          : 500,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        spreadRadius: 0,
-                        blurRadius: 10,
-                        offset: const Offset(-5, 0),
-                      ),
-                    ],
-                  ),
-                  child: _buildSidePanelContent(),
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 

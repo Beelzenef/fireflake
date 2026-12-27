@@ -1,3 +1,4 @@
+import 'package:chicago/chicago.dart' as chicago;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'info_views/projectinfo.dart';
@@ -24,22 +25,43 @@ class ProjectWrapper extends StatefulWidget {
 class _ProjectWrapperState extends State<ProjectWrapper> {
   bool _allowPop = false;
   bool _confirmingLeave = false;
+  int _selectedPage = 0;
+  final Set<int> _visitedPages = {0};
+
+  static const _pages = <Widget>[
+    ProjectInfoPage(),
+    StepOnePage(),
+    StepTwoPage(),
+    StepThreePage(),
+    StepFourPage(),
+    StepFivePage(),
+    StepSixPage(),
+    StepSevenPage(),
+    StepEightPage(),
+    StepNinePage(),
+  ];
+
+  static const _stepTitles = [
+    'One-sentence summary',
+    'Expanded summary',
+    'Protagonist',
+    'Expanded paragraphs',
+    'Main characters',
+    'Extended argument',
+    'Character tables',
+    'Scene list',
+    'Scene details',
+  ];
+
+  void _selectPage(int index) {
+    setState(() {
+      _selectedPage = index;
+      _visitedPages.add(index);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    const steps = [
-      ProjectInfoPage(),
-      StepOnePage(),
-      StepTwoPage(),
-      StepThreePage(),
-      StepFourPage(),
-      StepFivePage(),
-      StepSixPage(),
-      StepSevenPage(),
-      StepEightPage(),
-      StepNinePage()
-    ];
-
     return BlocBuilder<AppCubit, AppState>(
       builder: (context, state) => PopScope(
         canPop: _allowPop || state.dirtySections.isEmpty,
@@ -48,45 +70,131 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
             _confirmLeaveProject(context);
           }
         },
-        child: DefaultTabController(
-          length: steps.length,
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(state.selectedProject?.title ?? 'Project'),
-              actions: [
-                IconButton(
-                  onPressed: state.selectedProject == null
-                      ? null
-                      : () => _exportProject(context),
-                  tooltip: 'Export Markdown',
-                  icon: const Icon(Icons.file_download_outlined),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Center(child: _saveStatus(state.saveStatus)),
-                ),
-              ],
-              bottom: const TabBar(
-                isScrollable: true,
-                tabs: [
-                  Tab(text: 'Info'),
-                  Tab(text: 'Step 1'),
-                  Tab(text: 'Step 2'),
-                  Tab(text: 'Step 3'),
-                  Tab(text: 'Step 4'),
-                  Tab(text: 'Step 5'),
-                  Tab(text: 'Step 6'),
-                  Tab(text: 'Step 7'),
-                  Tab(text: 'Step 8'),
-                  Tab(text: 'Step 9'),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 700;
+            return Scaffold(
+              appBar: AppBar(
+                leading: const BackButton(),
+                title: Text(state.selectedProject?.title ?? 'Project'),
+                actions: [
+                  if (compact)
+                    Builder(
+                      builder: (context) => IconButton(
+                        onPressed: () => Scaffold.of(context).openDrawer(),
+                        tooltip: 'Open steps menu',
+                        icon: const Icon(Icons.menu),
+                      ),
+                    ),
+                  Center(
+                    child: Tooltip(
+                      message: 'Project information',
+                      child: Semantics(
+                        button: true,
+                        label: 'Project information',
+                        onTap: () => _selectPage(0),
+                        child: ExcludeSemantics(
+                          child: chicago.PushButton<Object>(
+                            label: 'Info',
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 8),
+                            onPressed: () => _selectPage(0),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: state.selectedProject == null
+                        ? null
+                        : () => _exportProject(context),
+                    tooltip: 'Export Markdown',
+                    icon: const Icon(Icons.file_download_outlined),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Center(child: _saveStatus(state.saveStatus)),
+                  ),
                 ],
               ),
-            ),
-            body: const TabBarView(
-              children: steps,
-            ),
-          ),
+              drawer: compact
+                  ? Drawer(child: SafeArea(child: _sidebar(closeDrawer: true)))
+                  : null,
+              body: Row(
+                children: [
+                  if (!compact) SizedBox(width: 248, child: _sidebar()),
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        for (final index in _visitedPages)
+                          Offstage(
+                            key: ValueKey(index),
+                            offstage: index != _selectedPage,
+                            child: ExcludeFocus(
+                              excluding: index != _selectedPage,
+                              child: TickerMode(
+                                enabled: index == _selectedPage,
+                                child: _pages[index],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
+      ),
+    );
+  }
+
+  Widget _sidebar({bool closeDrawer = false}) {
+    return chicago.BorderPane(
+      backgroundColor: const Color(0xffdddcd5),
+      borderColor: const Color(0xff808080),
+      child: ListView(
+        padding: const EdgeInsets.all(8),
+        children: [
+          Text('Snowflake steps',
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          for (var index = 0; index < _stepTitles.length; index++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Semantics(
+                selected: _selectedPage == index + 1,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: _selectedPage == index + 1
+                        ? Colors.white
+                        : Colors.black,
+                    backgroundColor: _selectedPage == index + 1
+                        ? const Color(0xff000080)
+                        : const Color(0xffdddcd5),
+                    shape: const RoundedRectangleBorder(),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  ),
+                  onPressed: () {
+                    _selectPage(index + 1);
+                    if (closeDrawer) Navigator.of(context).pop();
+                  },
+                  child: Row(
+                    children: [
+                      if (_selectedPage == index + 1)
+                        const Icon(Icons.arrow_right, size: 18),
+                      Expanded(
+                        child: Text('${index + 1}. ${_stepTitles[index]}'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
