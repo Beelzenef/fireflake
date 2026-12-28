@@ -33,6 +33,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
+  chicago:
+    dependency: "direct main"
+    description:
+      name: chicago
+      sha256: ec865ed5ac079d1ad791dba5efe5428169f8780cb42284e61fd34ec43bcb6035
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.4.3-dev"
   clock:
     dependency: transitive
     description:
@@ -208,6 +216,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.3"
+  intl:
+    dependency: transitive
+    description:
+      name: intl
+      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.3"
   leak_tracker:
     dependency: transitive
     description:

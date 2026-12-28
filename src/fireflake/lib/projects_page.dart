@@ -3,6 +3,7 @@ import 'package:fireflake/models/project.dart';
 import 'package:fireflake/projectwrapper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'app_theme.dart';
 import 'state/app_cubit.dart';
 import 'utils/responsive_helper.dart';
 import 'utils/project_save.dart';
@@ -16,6 +17,7 @@ class ProjectsPage extends StatefulWidget {
 
 class _ProjectsPageState extends State<ProjectsPage> {
   String? _selectedProjectId;
+  String? _focusedProjectId;
   bool _loading = true;
   bool _opening = false;
   String? _loadError;
@@ -61,7 +63,10 @@ class _ProjectsPageState extends State<ProjectsPage> {
                     ResponsiveHelper.isMobile(context) ? 16 : 20),
                 width: ResponsiveHelper.isMobile(context) ? 200 : 220,
                 height: ResponsiveHelper.isMobile(context) ? 320 : 360,
-                color: Colors.grey.shade800,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: AppTheme.border),
+                ),
                 child: BlocBuilder<AppCubit, AppState>(
                   builder: (context, state) {
                     final projects = state.projects;
@@ -78,7 +83,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
                               maxLines: 4,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.amber,
+                                color: Color(0xff7a3800),
                                 fontSize: 12,
                               ),
                             ),
@@ -91,7 +96,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
                                       child: Text(
                                         'Could not load projects: $_loadError\nUse Refresh to retry.',
                                         style: const TextStyle(
-                                            color: Colors.white),
+                                            color: Color(0xffa00000)),
                                       ),
                                     )
                                   : projects.isEmpty
@@ -100,7 +105,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
                                             'No projects yet.\nTap "New" to create one.',
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                                color: Colors.white70),
+                                                color: Colors.black87),
                                           ),
                                         )
                                       : buildProjectList(projects),
@@ -208,10 +213,20 @@ class _ProjectsPageState extends State<ProjectsPage> {
   }
 
   ButtonStyle mainButtonStyle() {
-    return ButtonStyle(
-        minimumSize: WidgetStateProperty.all<Size>(const Size(100, 50)),
-        backgroundColor: WidgetStateProperty.all<Color>(Colors.black),
-        foregroundColor: WidgetStateProperty.all<Color>(Colors.white));
+    return TextButton.styleFrom(
+      minimumSize: const Size(100, 50),
+      backgroundColor: AppTheme.surface,
+      foregroundColor: Colors.black,
+      disabledForegroundColor: Colors.black54,
+      shape: const RoundedRectangleBorder(
+        side: BorderSide(color: AppTheme.border),
+      ),
+    ).copyWith(
+      side: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.focused)
+              ? const BorderSide(color: AppTheme.selection, width: 2)
+              : const BorderSide(color: AppTheme.border)),
+    );
   }
 
   ListView buildProjectList(List<Project> projects) {
@@ -221,10 +236,22 @@ class _ProjectsPageState extends State<ProjectsPage> {
       itemBuilder: (context, index) {
         final project = projects[index];
         final isSelected = _selectedProjectId == project.id;
-        return Semantics(
+        final isFocused = _focusedProjectId == project.id;
+        return MergeSemantics(
+          child: Semantics(
             selected: isSelected,
             button: true,
             child: InkWell(
+              onFocusChange: (focused) {
+                if (!mounted) return;
+                setState(() {
+                  if (focused) {
+                    _focusedProjectId = project.id;
+                  } else if (_focusedProjectId == project.id) {
+                    _focusedProjectId = null;
+                  }
+                });
+              },
               onTap: () {
                 setState(() {
                   _selectedProjectId = project.id;
@@ -234,24 +261,26 @@ class _ProjectsPageState extends State<ProjectsPage> {
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.blue.shade700 : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
+                  color: isSelected ? AppTheme.selection : Colors.transparent,
                   border: Border.all(
-                    color:
-                        isSelected ? Colors.blue.shade400 : Colors.transparent,
+                    color: isFocused
+                        ? (isSelected ? Colors.white : AppTheme.selection)
+                        : Colors.transparent,
                     width: 2,
                   ),
                 ),
                 child: Text(
                   project.title,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : Colors.white70,
+                    color: isSelected ? Colors.white : Colors.black,
                     fontWeight:
                         isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
               ),
-            ));
+            ),
+          ),
+        );
       },
     );
   }

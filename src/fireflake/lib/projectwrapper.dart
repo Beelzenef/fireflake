@@ -1,6 +1,7 @@
 import 'package:chicago/chicago.dart' as chicago;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'app_theme.dart';
 import 'info_views/projectinfo.dart';
 import 'step_views/step1.dart';
 import 'step_views/step2.dart';
@@ -153,8 +154,8 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
 
   Widget _sidebar({bool closeDrawer = false}) {
     return chicago.BorderPane(
-      backgroundColor: const Color(0xffdddcd5),
-      borderColor: const Color(0xff808080),
+      backgroundColor: AppTheme.surface,
+      borderColor: AppTheme.border,
       child: ListView(
         padding: const EdgeInsets.all(8),
         children: [
@@ -164,32 +165,44 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
           for (var index = 0; index < _stepTitles.length; index++)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: Semantics(
-                selected: _selectedPage == index + 1,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: _selectedPage == index + 1
-                        ? Colors.white
-                        : Colors.black,
-                    backgroundColor: _selectedPage == index + 1
-                        ? const Color(0xff000080)
-                        : const Color(0xffdddcd5),
-                    shape: const RoundedRectangleBorder(),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                  ),
-                  onPressed: () {
-                    _selectPage(index + 1);
-                    if (closeDrawer) Navigator.of(context).pop();
-                  },
-                  child: Row(
-                    children: [
-                      if (_selectedPage == index + 1)
-                        const Icon(Icons.arrow_right, size: 18),
-                      Expanded(
-                        child: Text('${index + 1}. ${_stepTitles[index]}'),
-                      ),
-                    ],
+              child: MergeSemantics(
+                child: Semantics(
+                  selected: _selectedPage == index + 1,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: _selectedPage == index + 1
+                          ? Colors.white
+                          : Colors.black,
+                      backgroundColor: _selectedPage == index + 1
+                          ? AppTheme.selection
+                          : AppTheme.surface,
+                      shape: const RoundedRectangleBorder(),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 12),
+                    ).copyWith(
+                      side: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.focused)
+                              ? BorderSide(
+                                  color: _selectedPage == index + 1
+                                      ? Colors.white
+                                      : AppTheme.selection,
+                                  width: 2,
+                                )
+                              : BorderSide.none),
+                    ),
+                    onPressed: () {
+                      _selectPage(index + 1);
+                      if (closeDrawer) Navigator.of(context).pop();
+                    },
+                    child: Row(
+                      children: [
+                        if (_selectedPage == index + 1)
+                          const Icon(Icons.arrow_right, size: 18),
+                        Expanded(
+                          child: Text('${index + 1}. ${_stepTitles[index]}'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -245,31 +258,37 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
       ProjectSaveStatus.saved => (
           'Saved',
           Icons.cloud_done_outlined,
-          Colors.green
+          const Color(0xff17602c)
         ),
       ProjectSaveStatus.unsaved => (
           'Unsaved changes',
           Icons.edit_outlined,
-          Colors.orange
+          const Color(0xff7a3800)
         ),
-      ProjectSaveStatus.saving => ('Saving...', Icons.sync, Colors.blue),
+      ProjectSaveStatus.saving => ('Saving...', Icons.sync, AppTheme.selection),
       ProjectSaveStatus.error => (
           'Save failed',
           Icons.error_outline,
-          Colors.red
+          const Color(0xffa00000)
         ),
     };
-    return Tooltip(
-      message: label,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: color),
-          if (MediaQuery.sizeOf(context).width >= 600) ...[
-            const SizedBox(width: 6),
-            Text(label, style: TextStyle(color: color, fontSize: 13)),
-          ],
-        ],
+    return Semantics(
+      label: 'Project status: $label',
+      liveRegion: true,
+      child: Tooltip(
+        message: label,
+        child: ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: color),
+              if (MediaQuery.sizeOf(context).width >= 600) ...[
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(color: color, fontSize: 13)),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

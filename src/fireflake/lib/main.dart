@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'state/app_cubit.dart';
 import 'state/author_cubit.dart';
 import 'package:flutter/material.dart';
+import 'app_theme.dart';
 
 void main() {
   runApp(const MyApp());
@@ -21,7 +22,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Fireflake',
-        theme: ThemeData(brightness: Brightness.light),
+        theme: AppTheme.classic,
         home: HomePage(title: 'Fireflake'),
       ),
     );
