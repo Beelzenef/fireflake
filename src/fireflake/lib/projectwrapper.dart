@@ -1,5 +1,6 @@
 import 'package:chicago/chicago.dart' as chicago;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'app_theme.dart';
 import 'info_views/projectinfo.dart';
@@ -28,6 +29,44 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
   bool _confirmingLeave = false;
   int _selectedPage = 0;
   final Set<int> _visitedPages = {0};
+  late final List<FocusNode> _stepFocusNodes;
+  final FocusNode _stepsMenuFocusNode =
+      FocusNode(debugLabel: 'Open steps menu');
+
+  @override
+  void initState() {
+    super.initState();
+    _stepFocusNodes = List.generate(
+      _stepTitles.length,
+      (index) => FocusNode(
+        debugLabel: 'Snowflake step ${index + 1}',
+        onKeyEvent: (_, event) => _handleStepKey(index, event),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final node in _stepFocusNodes) {
+      node.dispose();
+    }
+    _stepsMenuFocusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleStepKey(int index, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+        index < _stepFocusNodes.length - 1) {
+      _stepFocusNodes[index + 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp && index > 0) {
+      _stepFocusNodes[index - 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   static const _pages = <Widget>[
     ProjectInfoPage(),
@@ -82,6 +121,7 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
                   if (compact)
                     Builder(
                       builder: (context) => IconButton(
+                        focusNode: _stepsMenuFocusNode,
                         onPressed: () => Scaffold.of(context).openDrawer(),
                         tooltip: 'Open steps menu',
                         icon: const Icon(Icons.menu),
@@ -159,57 +199,82 @@ class _ProjectWrapperState extends State<ProjectWrapper> {
       child: ListView(
         padding: const EdgeInsets.all(8),
         children: [
-          Text('Snowflake steps',
-              style: Theme.of(context).textTheme.titleSmall),
+          Semantics(
+            header: true,
+            child: Text(
+              'Snowflake steps',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
           const SizedBox(height: 8),
-          for (var index = 0; index < _stepTitles.length; index++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: MergeSemantics(
-                child: Semantics(
-                  selected: _selectedPage == index + 1,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: _selectedPage == index + 1
-                          ? Colors.white
-                          : Colors.black,
-                      backgroundColor: _selectedPage == index + 1
-                          ? AppTheme.selection
-                          : AppTheme.surface,
-                      shape: const RoundedRectangleBorder(),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 12),
-                    ).copyWith(
-                      side: WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.focused)
-                              ? BorderSide(
-                                  color: _selectedPage == index + 1
-                                      ? Colors.white
-                                      : AppTheme.selection,
-                                  width: 2,
-                                )
-                              : BorderSide.none),
-                    ),
-                    onPressed: () {
-                      _selectPage(index + 1);
-                      if (closeDrawer) Navigator.of(context).pop();
-                    },
-                    child: Row(
-                      children: [
-                        if (_selectedPage == index + 1)
-                          const Icon(Icons.arrow_right, size: 18),
-                        Expanded(
-                          child: Text('${index + 1}. ${_stepTitles[index]}'),
+          FocusTraversalGroup(
+            child: Column(
+              children: [
+                for (var index = 0; index < _stepTitles.length; index++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Semantics(
+                      button: true,
+                      selected: _selectedPage == index + 1,
+                      label: 'Step ${index + 1}: ${_stepTitles[index]}',
+                      onTap: () => _activateStep(index + 1, closeDrawer),
+                      child: ExcludeSemantics(
+                        child: TextButton(
+                          focusNode: _stepFocusNodes[index],
+                          style: TextButton.styleFrom(
+                            foregroundColor: _selectedPage == index + 1
+                                ? Colors.white
+                                : Colors.black,
+                            backgroundColor: _selectedPage == index + 1
+                                ? AppTheme.selection
+                                : AppTheme.surface,
+                            shape: const RoundedRectangleBorder(),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 12),
+                          ).copyWith(
+                            side: WidgetStateProperty.resolveWith(
+                                (states) => states.contains(WidgetState.focused)
+                                    ? BorderSide(
+                                        color: _selectedPage == index + 1
+                                            ? Colors.white
+                                            : AppTheme.selection,
+                                        width: 2,
+                                      )
+                                    : BorderSide.none),
+                          ),
+                          onPressed: () =>
+                              _activateStep(index + 1, closeDrawer),
+                          child: Row(
+                            children: [
+                              if (_selectedPage == index + 1)
+                                const Icon(Icons.arrow_right, size: 18),
+                              Expanded(
+                                child: Text(
+                                  '${index + 1}. ${_stepTitles[index]}',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );
+  }
+
+  void _activateStep(int index, bool closeDrawer) {
+    _selectPage(index);
+    if (closeDrawer) {
+      Navigator.of(context).pop();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _stepsMenuFocusNode.requestFocus();
+      });
+    }
   }
 
   Future<void> _exportProject(BuildContext context) async {

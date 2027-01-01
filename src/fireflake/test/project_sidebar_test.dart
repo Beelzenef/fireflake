@@ -60,6 +60,7 @@ void main() {
 
     expect(find.text('Step 1: One-sentence summary'), findsOneWidget);
     expect(find.byTooltip('Open steps menu'), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'Open steps menu');
   });
 
   testWidgets('scene editor draft survives switching steps', (tester) async {
@@ -100,10 +101,10 @@ void main() {
     expect(cubit.state.scenes.single.summary, 'A scene draft');
   });
 
-  testWidgets('sidebar remains scrollable with larger text in a short window',
+  testWidgets('sidebar supports larger text and high DPI in a short window',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 500);
-    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final cubit = AppCubit()
@@ -160,10 +161,18 @@ void main() {
     node.owner!.performAction(node.id, SemanticsAction.tap);
     await tester.pumpAndSettle();
     expect(find.text('Step 1: One-sentence summary'), findsOneWidget);
+    expect(tester.getSemantics(step).label, 'Step 1: One-sentence summary');
     expect(
       tester.getSemantics(step).flagsCollection.isSelected,
       Tristate.isTrue,
     );
+    expect(tester.getSemantics(step).flagsCollection.isButton, isTrue);
+    expect(
+        tester
+            .getSemantics(find.text('Snowflake steps'))
+            .flagsCollection
+            .isHeader,
+        isTrue);
     expect(find.bySemanticsLabel('Project status: Saved'), findsOneWidget);
 
     Focus.of(tester.element(step)).requestFocus();
@@ -176,12 +185,23 @@ void main() {
       button.style!.side!.resolve({WidgetState.focused})!.width,
       greaterThan(0),
     );
-    final secondStep = find.text('2. Expanded summary');
-    Focus.of(tester.element(secondStep)).requestFocus();
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byTooltip('Export Markdown'), findsOneWidget);
+    expect(Focus.of(tester.element(step)).hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
+    expect(
+        Focus.of(tester.element(find.text('2. Expanded summary')))
+            .hasPrimaryFocus,
+        isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
     expect(find.text('Expand the summary'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1: One-sentence summary'), findsOneWidget);
     semantics.dispose();
   });
 
